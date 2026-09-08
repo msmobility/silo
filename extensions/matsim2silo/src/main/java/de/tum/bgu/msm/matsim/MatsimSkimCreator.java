@@ -24,6 +24,10 @@ import org.matsim.facilities.ActivityFacility;
 import org.matsim.facilities.Facility;
 import org.matsim.pt.transitSchedule.api.TransitStopFacility;
 
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 
 public class MatsimSkimCreator {
@@ -31,9 +35,25 @@ public class MatsimSkimCreator {
     private final static Logger logger = LogManager.getLogger(MatsimSkimCreator.class);
 
     private MatsimData matsimData;
+    private final Path csvOutputDirectory;
+    private final Integer csvOutputYear;
 
     public MatsimSkimCreator(MatsimData provider) {
+        this(provider, null, null);
+    }
+
+    /**
+     * Creates a skim creator that also writes every generated skim to CSV.
+     * The CSV files use the project standard FROM,TO,VALUE format.
+     */
+    public MatsimSkimCreator(MatsimData provider, Path csvOutputDirectory) {
+        this(provider, csvOutputDirectory, null);
+    }
+
+    public MatsimSkimCreator(MatsimData provider, Path csvOutputDirectory, Integer csvOutputYear) {
         this.matsimData = provider;
+        this.csvOutputDirectory = csvOutputDirectory;
+        this.csvOutputYear = csvOutputYear;
     }
 
     public IndexedDoubleMatrix2D createCarSkim(Collection<? extends de.tum.bgu.msm.data.Id> zones, int numberOfThreads, double peakHour_s) {
@@ -78,6 +98,7 @@ public class MatsimSkimCreator {
         }
         executor.execute();
         assignIntrazonals(5, Float.MAX_VALUE, 0.66f, skim);
+        writeSkimToCsv(skim, "car");
         return skim;
     }
 
@@ -160,6 +181,7 @@ public class MatsimSkimCreator {
         }
         executor.execute();
         assignIntrazonals(5, Float.MAX_VALUE, 0.66f, skim);
+        writeSkimToCsv(skim, "pt");
         return skim;
     }
 
@@ -210,6 +232,7 @@ public class MatsimSkimCreator {
         }
         executor.execute();
         assignIntrazonals(5, Float.MAX_VALUE, 0.66f, skim);
+        writeSkimToCsv(skim, mode);
         return skim;
     }
 
@@ -259,7 +282,38 @@ public class MatsimSkimCreator {
         }
         executor.execute();
         assignIntrazonals(5, Float.MAX_VALUE, 0.66f, skim);
+        writeSkimToCsv(skim, "freeSpeedFactor");
         return skim;
+    }
+
+    /**
+     * Writes a skim in long CSV format with one row per origin-destination pair.
+     */
+    public void writeSkimToCsv(IndexedDoubleMatrix2D skim, String name) {
+        if (csvOutputDirectory == null) {
+            return;
+        }
+
+        String yearSuffix = csvOutputYear == null ? "" : "_" + csvOutputYear;
+        Path outputFile = csvOutputDirectory.resolve(name + "Skim" + yearSuffix + ".csv");
+        try {
+            Files.createDirectories(csvOutputDirectory);
+            try (BufferedWriter writer = Files.newBufferedWriter(outputFile)) {
+                writer.write("FROM,TO,VALUE");
+                writer.newLine();
+                for (int row = 0; row < skim.rows(); row++) {
+                    int origin = skim.getIdForInternalRowIndex(row);
+                    for (int column = 0; column < skim.columns(); column++) {
+                        int destination = skim.getIdForInternalColumnIndex(column);
+                        writer.write(origin + "," + destination + "," + skim.getIndexed(origin, destination));
+                        writer.newLine();
+                    }
+                }
+            }
+            logger.info("Wrote " + name + " skim to " + outputFile);
+        } catch (IOException e) {
+            throw new RuntimeException("Could not write skim CSV to " + outputFile, e);
+        }
     }
 
     //TODO: copied from MITO car skim updater...maybe provide a utility function there

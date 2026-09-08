@@ -199,14 +199,27 @@ public class ModelBuilderBerlinBrandenburg {
 //                construction, demolition, pricing, renovation,
 //                constructionOverwrite, inOutMigration, movesModel, transportModel);
 
+//        final ModelContainer modelContainer = new ModelContainer(
+//                birthModel, birthdayModel,
+//                deathModel, marriageModel,
+//                divorceModel, null,
+//                null, null,
+//                null, null,
+//                null, null, null, null,
+//                null, null, movesModel, transportModel);
+
+
         final ModelContainer modelContainer = new ModelContainer(
                 birthModel, birthdayModel,
                 deathModel, marriageModel,
-                divorceModel, null,
-                null, null,
-                null, null,
+                divorceModel, driversLicenseModel,
+                educationModel, employmentModel,
+                leaveParentsModel, null,
                 null, null, null, null,
-                null, null, movesModel, transportModel);
+                null, inOutMigration, movesModel, transportModel);
+
+
+
 
         modelContainer.registerModelUpdateListener(new UpdateCarOwnershipModelBerlinBrandenburg(dataContainer, properties, SiloUtil.provideNewRandom()));
 

@@ -45,7 +45,20 @@ public class SiloBerlinBrandenburg {
     public static void run(Properties properties, Config config) {
 
         // MATSim Configuration
-        config.plans().setInputFile("https://svn.vsp.tu-berlin.de/repos/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-0.1pct.plans.xml.gz");
+//        config.plans().setInputFile("https://svn.vsp.tu-berlin.de/repos/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-0.1pct.plans.xml.gz");
+        // O.1pct
+        config.plans().setInputFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-0.1pct.plans-initial.xml.gz");
+        //1pct
+//        config.plans().setInputFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-1pct.plans-initial.xml.gz");
+
+        // NETWORK: BASE
+//                config.network().setInputFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-network-with-pt.xml.gz");
+        // NETWORK: AUTOFREI
+        config.network().setInputFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/projects/autofrei/2026-01-24-PH/berlin-autofrei-v6.4-policy/berlin-v6.4.output_network.xml.gz");
+        config.transit().setTransitScheduleFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-transitSchedule.xml.gz");
+        config.transit().setVehiclesFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-transitVehicles.xml.gz");
+        config.facilities().setInputFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-facilities.xml.gz");
+        config.counts().setInputFile("/Users/jakob/git/public-svn/matsim/scenarios/countries/de/berlin/berlin-v6.4/input/berlin-v6.4-counts-vmz.xml.gz");
         config.global().setCoordinateSystem("EPSG:25832");
         config.controller().setLastIteration(2);
 
