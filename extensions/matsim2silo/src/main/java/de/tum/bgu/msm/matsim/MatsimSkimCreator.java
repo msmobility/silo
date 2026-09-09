@@ -13,6 +13,7 @@ import org.matsim.api.core.v01.Coord;
 import org.matsim.api.core.v01.Id;
 import org.matsim.api.core.v01.network.Network;
 import org.matsim.api.core.v01.network.Node;
+import org.matsim.api.core.v01.network.Link;
 import org.matsim.api.core.v01.population.Leg;
 import org.matsim.api.core.v01.population.PlanElement;
 import org.matsim.core.network.NetworkUtils;
@@ -70,7 +71,7 @@ public class MatsimSkimCreator {
                     Set<InitialNode> toNodes = new HashSet<>();
                     for (de.tum.bgu.msm.data.Id zone : zones) {
                         for (Coord coord : matsimData.getZoneConnectorManager().getCoordsForZone(zone.getId())) {
-                            Node originNode = NetworkUtils.getNearestNode(carNetwork, coord);
+                            Node originNode = getNearestCarNode(carNetwork, coord);
                             toNodes.add(new InitialNode(originNode, 0., 0.));
                         }
                     }
@@ -97,9 +98,27 @@ public class MatsimSkimCreator {
             });
         }
         executor.execute();
+        logZeroCarSkimCells(skim);
         assignIntrazonals(5, Float.MAX_VALUE, 0.66f, skim);
         writeSkimToCsv(skim, "car");
         return skim;
+    }
+
+    private void logZeroCarSkimCells(IndexedDoubleMatrix2D skim) {
+        long zeroCells = 0;
+        long zeroOffDiagonalCells = 0;
+        for (int row = 0; row < skim.rows(); row++) {
+            int origin = skim.getIdForInternalRowIndex(row);
+            for (int column = 0; column < skim.columns(); column++) {
+                int destination = skim.getIdForInternalColumnIndex(column);
+                if (skim.getIndexed(origin, destination) == 0.) {
+                    zeroCells++;
+                    if (origin != destination) zeroOffDiagonalCells++;
+                }
+            }
+        }
+        logger.warn("Car skim contains " + zeroCells + " zero cells, including "
+                + zeroOffDiagonalCells + " zero off-diagonal cells, before intrazonal post-processing.");
     }
 
     public IndexedDoubleMatrix2D createPtSkim(Collection<? extends de.tum.bgu.msm.data.Id> zones, int numberOfThreads,
@@ -318,16 +337,16 @@ public class MatsimSkimCreator {
 
     //TODO: copied from MITO car skim updater...maybe provide a utility function there
     private void assignIntrazonals(int numberOfNeighbours, float maximumMinutes, float proportionOfTime, IndexedDoubleMatrix2D skim) {
-        int nonIntrazonalCounter = 0;
-        for (int i = 1; i < skim.columns(); i++) {
+        for (int i = 0; i < skim.columns(); i++) {
             int i_id = skim.getIdForInternalColumnIndex(i);
             double[] minTimeValues = new double[numberOfNeighbours];
             for (int k = 0; k < numberOfNeighbours; k++) {
                 minTimeValues[k] = maximumMinutes;
             }
             //find the  n closest neighbors - the lower travel time values in the matrix column
-            for (int j = 1; j < skim.rows(); j++) {
+            for (int j = 0; j < skim.rows(); j++) {
                 int j_id = skim.getIdForInternalRowIndex(j);
+                if (i_id == j_id) continue;
                 int minimumPosition = 0;
                 while (minimumPosition < numberOfNeighbours) {
                     if (minTimeValues[minimumPosition] > skim.getIndexed(i_id, j_id) && skim.getIndexed(i_id, j_id) != 0) {
@@ -346,19 +365,12 @@ public class MatsimSkimCreator {
             }
             globalMinTime = globalMinTime / numberOfNeighbours * proportionOfTime;
 
-            //fill with the calculated value the cells with zero
-            for (int j = 1; j < skim.rows(); j++) {
-                int j_id = skim.getIdForInternalColumnIndex(j);
-                if (skim.getIndexed(i_id, j_id) == 0) {
-                    skim.setIndexed(i_id, j_id, globalMinTime);
-                    if (i != j) {
-                        nonIntrazonalCounter++;
-                    }
-                }
+            // Only the diagonal is intrazonal. Keep off-diagonal zero values
+            // visible because they indicate missing or unreachable routes.
+            if (skim.getIndexed(i_id, i_id) == 0) {
+                skim.setIndexed(i_id, i_id, globalMinTime);
             }
         }
         logger.info("Calculated intrazonal times and distances using the " + numberOfNeighbours + " nearest neighbours.");
-        logger.info("The calculation of intrazonals has also assigned values for cells with travel time equal to 0, that are not intrazonal: (" +
-                nonIntrazonalCounter + " cases).");
     }
 }

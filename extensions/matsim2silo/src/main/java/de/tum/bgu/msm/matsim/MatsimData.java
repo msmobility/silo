@@ -25,11 +25,15 @@ import org.matsim.core.scenario.ScenarioUtils;
 import org.matsim.core.utils.timing.TimeInterpretation;
 import org.matsim.pt.transitSchedule.api.TransitSchedule;
 import org.matsim.vehicles.Vehicles;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Collection;
 import java.util.Set;
 
 public final class MatsimData {
+
+    private static final Logger logger = LogManager.getLogger(MatsimData.class);
 
     private LeastCostPathCalculatorFactory leastCostPathCalculatorFactory;
     private LeastCostPathCalculatorFactory multiNodeFactory = new FastMultiNodeDijkstraFactory(true);
@@ -142,6 +146,12 @@ public final class MatsimData {
 
         this.carNetwork = carNetwork;
         this.ptNetwork = ptNetwork;
+        logger.info("MATSim network diagnostics: input links=" + network.getLinks().size()
+                + ", input nodes=" + network.getNodes().size()
+                + ", car links=" + carNetwork.getLinks().size()
+                + ", car nodes=" + carNetwork.getNodes().size()
+                + ", PT links=" + ptNetwork.getLinks().size()
+                + ", PT nodes=" + ptNetwork.getNodes().size());
     }
 
     ZoneConnectorManager getZoneConnectorManager() {
