@@ -71,7 +71,7 @@ public class MatsimSkimCreator {
                     Set<InitialNode> toNodes = new HashSet<>();
                     for (de.tum.bgu.msm.data.Id zone : zones) {
                         for (Coord coord : matsimData.getZoneConnectorManager().getCoordsForZone(zone.getId())) {
-                            Node originNode = getNearestCarNode(carNetwork, coord);
+                            Node originNode = NetworkUtils.getNearestNode(carNetwork, coord);
                             toNodes.add(new InitialNode(originNode, 0., 0.));
                         }
                     }
