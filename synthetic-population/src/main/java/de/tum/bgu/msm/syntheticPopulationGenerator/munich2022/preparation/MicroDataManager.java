@@ -135,6 +135,14 @@ public class MicroDataManager {
         return attributesIPU;
     }
 
+    private static final Set<Integer> MISSING_JOB_TYPES =
+            Set.of(-2, -3, -9);
+
+    public boolean employedWithoutJobType(int employmentStatus, int jobType) {
+        return employmentStatus == 1 &&
+                MISSING_JOB_TYPES.contains(jobType);
+    }
+
     public Map<String, Set<Integer>> exceptionsMicroData() {
 
         Map<String, Set<Integer>> ex = new HashMap<>();

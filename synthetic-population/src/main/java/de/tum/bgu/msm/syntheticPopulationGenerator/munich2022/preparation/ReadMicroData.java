@@ -74,17 +74,60 @@ public class ReadMicroData {
         int personCount = 0;
 //        Integer previousHouseholdNumber = null;
 
-        try (Reader reader = Files.newBufferedReader(Paths.get(csvFile));
-             CSVParser parser = CSVFormat.DEFAULT.withFirstRecordAsHeader().parse(reader)) {
-            int previousHouseholdNumber = -1;
-            for (CSVRecord row : parser) {
-                int restriction = checkRestrictions(row);
+        Set<String> excludedHouseholds = new HashSet<>();
 
-                if (restriction != 1) {
+        try (Reader reader = Files.newBufferedReader(Paths.get(csvFile));
+             CSVParser parser = CSVFormat.DEFAULT
+                     .withFirstRecordAsHeader()
+                     .parse(reader)) {
+
+            for (CSVRecord row : parser) {
+
+                // Only inspect records that pass the existing Munich restrictions.
+                if (checkRestrictions(row) != 1) {
                     continue;
                 }
 
+                int employmentStatus = toInt(row.get("tperwerbstyp"));
+                int jobType = toInt(row.get("eb1203pug03"));
+
+                if (microDataManager.employedWithoutJobType(
+                        employmentStatus, jobType)) {
+
+                    excludedHouseholds.add(row.get("idhh").trim());
+                }
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException(
+                    "Error identifying households with missing job types: " + csvFile,
+                    e
+            );
+        }
+
+        logger.info(
+                "Excluding {} households containing employed persons without job type.",
+                excludedHouseholds.size()
+        );
+
+        try (Reader reader = Files.newBufferedReader(Paths.get(csvFile));
+             CSVParser parser = CSVFormat.DEFAULT.withFirstRecordAsHeader().parse(reader)) {
+            int previousHouseholdNumber = -1;
+//            for (CSVRecord row : parser) {
+//                int restriction = checkRestrictions(row);
+//
+//                if (restriction != 1) {
+//                    continue;
+//                }
+//
+//                String recString = row.get("idhh").trim();
+            for (CSVRecord row : parser) {
                 String recString = row.get("idhh").trim();
+
+                if (excludedHouseholds.contains(recString)
+                        || checkRestrictions(row) != 1) {
+                    continue;
+                }
 
                 int householdNumber = Integer.parseInt(recString.substring(3,11));
                 if (householdNumber != previousHouseholdNumber) {
@@ -113,13 +156,20 @@ public class ReadMicroData {
         try (Reader reader = Files.newBufferedReader(Paths.get(csvFile));
              CSVParser parser = CSVFormat.DEFAULT.withFirstRecordAsHeader().parse(reader)) {
             int previousHouseholdNumber = -1;
+//            for (CSVRecord row : parser) {
+//                int restriction = checkRestrictions(row);
+//
+//                if (restriction != 1) {
+//                    continue;
+//                }
+//                String recString = row.get("idhh").trim();
             for (CSVRecord row : parser) {
-                int restriction = checkRestrictions(row);
+                String recString = row.get("idhh").trim();
 
-                if (restriction != 1) {
+                if (excludedHouseholds.contains(recString)
+                        || checkRestrictions(row) != 1) {
                     continue;
                 }
-                String recString = row.get("idhh").trim();
 
                 int householdNumber = Integer.parseInt(recString.substring(3,11));
 

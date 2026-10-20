@@ -18,9 +18,11 @@ public class PrepareFrequencyMatrix {
 
     private DataSetSynPop dataSetSynPop;
     private TableDataSet frequencyMatrix;
+    private final MicroDataManager microDataManager;
 
     public PrepareFrequencyMatrix(DataSetSynPop dataSetSynPop){
         this.dataSetSynPop = dataSetSynPop;
+        this.microDataManager = new MicroDataManager(dataSetSynPop);
     }
 
     public void run() {
@@ -51,6 +53,7 @@ public class PrepareFrequencyMatrix {
                 int gender = (int) dataSetSynPop.getPersonDataSet().getValueAt(row,"p.gender");
                 int occupation = (int) dataSetSynPop.getPersonDataSet().getValueAt(row,"p.employmentStatus");
                 int nationality = (int) dataSetSynPop.getPersonDataSet().getValueAt(row,"p.nationality");
+                int jobType = (int) dataSetSynPop.getPersonDataSet().getValueAt(row,"p.jobType");
 
                 if (age>=65){
                     seniorCount++;
@@ -60,6 +63,9 @@ public class PrepareFrequencyMatrix {
 //                updateHhAge(age, i);
 //                updateHhGender(gender, i);
                 updateHhWorkers(gender,occupation, i);
+                if (occupation == 1 && PropertiesSynPop.get().main.twoGeographicalAreasIPU) {
+                    updateHhJobType(jobType, i);
+                }
                 updateHhForeigners(nationality, i);
             }
             updateHhSeniorStatus(seniorCount, hhSize, i);
@@ -103,6 +109,14 @@ public class PrepareFrequencyMatrix {
                     frequencyMatrix.setValueAt(i, "MUCfemaleWorkers", value);
                 }
             }
+        }
+    }
+
+    private void updateHhJobType(int rawJobType, int i) {
+        String jobType = microDataManager.translateJobType(rawJobType);
+        if (!jobType.isEmpty() && Arrays.asList(PropertiesSynPop.get().main.attributesCounty).contains(jobType)) {
+            int value = 1 + (int) frequencyMatrix.getValueAt(i, jobType);
+            frequencyMatrix.setValueAt(i, jobType, value);
         }
     }
 

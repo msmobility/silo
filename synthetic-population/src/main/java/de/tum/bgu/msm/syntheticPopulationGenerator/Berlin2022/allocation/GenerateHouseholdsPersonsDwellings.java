@@ -24,6 +24,7 @@ import java.util.*;
 public class GenerateHouseholdsPersonsDwellings {
 
     private static final Logger logger = LogManager.getLogger(GenerateHouseholdsPersonsDwellings.class);
+    private static final double HOUSEHOLD_SIZE_TARGET_EPSILON = 1.0e-6;
 
     private final DataContainer dataContainer;
 
@@ -758,7 +759,7 @@ public class GenerateHouseholdsPersonsDwellings {
                         municipality,
                         column
                 );
-                rawTargets.put(size, Math.max(0, value));
+                addPositiveHouseholdSizeTarget(rawTargets, size, value);
             }
         }
 
@@ -768,7 +769,7 @@ public class GenerateHouseholdsPersonsDwellings {
                     municipality,
                     sixOrMoreColumn
             );
-            rawTargets.put(6, Math.max(0, value));
+            addPositiveHouseholdSizeTarget(rawTargets, 6, value);
         }
 
         if (rawTargets.isEmpty()) {
@@ -776,6 +777,17 @@ public class GenerateHouseholdsPersonsDwellings {
         }
 
         return roundTargetsToTotal(rawTargets, totalHouseholds);
+    }
+
+    private void addPositiveHouseholdSizeTarget(
+            Map<Integer, Double> rawTargets,
+            int sizeGroup,
+            double value
+    ) {
+        double target = Math.max(0, value);
+        if (target > HOUSEHOLD_SIZE_TARGET_EPSILON) {
+            rawTargets.put(sizeGroup, target);
+        }
     }
 
     private Map<Integer, Integer> roundTargetsToTotal(
@@ -817,16 +829,29 @@ public class GenerateHouseholdsPersonsDwellings {
             order.sort(Comparator.comparingDouble(remainders::get));
 
             int toRemove = -remaining;
+            int attempts = 0;
+            int maximumAttempts = toRemove * order.size();
 
-            for (int i = 0; i < toRemove; i++) {
-                int sizeGroup = order.get(i % order.size());
+            while (toRemove > 0 && attempts < maximumAttempts) {
+                int sizeGroup = order.get(attempts % order.size());
 
                 if (rounded.get(sizeGroup) > 0) {
                     rounded.put(sizeGroup, rounded.get(sizeGroup) - 1);
+                    toRemove--;
                 }
+                attempts++;
+            }
+
+            if (toRemove > 0) {
+                logger.warn(
+                        "Could not remove " +
+                                toRemove +
+                                " household-size target(s) while rounding to municipality household total."
+                );
             }
         }
 
+        rounded.entrySet().removeIf(entry -> entry.getValue() <= 0);
         return rounded;
     }
 

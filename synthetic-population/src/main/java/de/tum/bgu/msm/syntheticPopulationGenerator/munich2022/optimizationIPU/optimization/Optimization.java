@@ -84,11 +84,12 @@ public class Optimization extends ModuleSynPop{
         TableDataSet errorsMunicipality = new TableDataSet();
         TableDataSet errorsSummary = new TableDataSet();
         String[] labels = new String[]{"error", "iterations","time"};
+        int[] controlAreaIds = PropertiesSynPop.get().main.marginalsCounty.getColumnAsInt("ID_county");
         errorsCounty = SiloUtil.initializeTableDataSet(errorsCounty,
-                PropertiesSynPop.get().main.attributesCounty, dataSetSynPop.getCountyIDs());
+                PropertiesSynPop.get().main.attributesCounty, controlAreaIds);
         errorsMunicipality = SiloUtil.initializeTableDataSet(errorsMunicipality,
                     PropertiesSynPop.get().main.attributesMunicipality, dataSetSynPop.getCityIDs());
-        errorsSummary =  SiloUtil.initializeTableDataSet(errorsSummary, labels, dataSetSynPop.getCountyIDs());
+        errorsSummary =  SiloUtil.initializeTableDataSet(errorsSummary, labels, controlAreaIds);
         dataSetSynPop.setErrorsCounty(errorsCounty);
         dataSetSynPop.setErrorsMunicipality(errorsMunicipality);
         dataSetSynPop.setErrorsSummary(errorsSummary);

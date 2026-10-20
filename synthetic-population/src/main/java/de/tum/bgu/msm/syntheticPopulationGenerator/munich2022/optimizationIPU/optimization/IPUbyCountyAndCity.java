@@ -10,6 +10,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
@@ -38,7 +39,7 @@ public class IPUbyCountyAndCity {
     }
 
     public void run(){
-        for (int county : dataSetSynPop.getCountyIDs()){
+        for (int county : getControlAreaIds()){
             initializeErrorsandTotals(county);
             while (finish == 0 & iteration < PropertiesSynPop.get().main.maxIterations) {
                 calculateWeights(county);
@@ -55,16 +56,17 @@ public class IPUbyCountyAndCity {
     public void calculateWeights(int county){
 
         //For each attribute at the region level (landkreise), we obtain the weights
+        List<Integer> municipalities = getMunicipalitiesForControlArea(county);
         double weightedSumRegion = 0;
         for (String attribute : PropertiesSynPop.get().main.attributesCounty) {
-            Iterator<Integer> iterator1 = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+            Iterator<Integer> iterator1 = municipalities.iterator();
             while (iterator1.hasNext()) {
                 Integer municipality = iterator1.next();
                 weightedSumRegion = weightedSumRegion + SiloUtil.sumProduct(weightsByMun.get(municipality), valuesByHousehold.get(attribute));
             }
             if (weightedSumRegion > 0.001) {
                 double updatingFactor = totalCounty.get(attribute) / weightedSumRegion;
-                Iterator<Integer> iterator2 = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+                Iterator<Integer> iterator2 = municipalities.iterator();
                 while (iterator2.hasNext()) {
                     Integer municipality = iterator2.next();
                     double[] previousWeights = weightsByMun.get(municipality);
@@ -81,7 +83,7 @@ public class IPUbyCountyAndCity {
 
         //For each municipality, obtain the weight matching each attribute
         ConcurrentExecutor executor = ConcurrentExecutor.cachedService();
-        Iterator<Integer> iterator = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+        Iterator<Integer> iterator = municipalities.iterator();
         while (iterator.hasNext()) {
             Integer municipality = iterator.next();
             executor.addTaskToQueue(() -> {
@@ -105,6 +107,7 @@ public class IPUbyCountyAndCity {
 
     public double calculateErrors(int county){
 
+        List<Integer> municipalities = getMunicipalitiesForControlArea(county);
         double averageErrorIteration = 0.;
         int counter = 0;
         //obtain errors by county
@@ -112,7 +115,7 @@ public class IPUbyCountyAndCity {
             double errorByCounty = 0.;
             double weightedSumCounty = 0.;
             if (totalCounty.get(attributeC) > 0) {
-                Iterator<Integer> iterator1 = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+                Iterator<Integer> iterator1 = municipalities.iterator();
                 while (iterator1.hasNext()) {
                     Integer municipality = iterator1.next();
                     double weightedSum = SiloUtil.sumProduct(weightsByMun.get(municipality), valuesByHousehold.get(attributeC));
@@ -127,7 +130,7 @@ public class IPUbyCountyAndCity {
 
         //obtain the errors by municipality
         ConcurrentExecutor executor1 = ConcurrentExecutor.cachedService();
-        Iterator<Integer> iterator2 = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+        Iterator<Integer> iterator2 = municipalities.iterator();
         while (iterator2.hasNext()){
             Integer municipality = iterator2.next();
             Map<String, Double> errorsByMunicipality = Collections.synchronizedMap(new HashMap<>());
@@ -146,7 +149,7 @@ public class IPUbyCountyAndCity {
         }
         executor1.execute();
 
-        Iterator<Integer> iterator3 = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+        Iterator<Integer> iterator3 = municipalities.iterator();
         while (iterator3.hasNext()){
             Integer municipality = iterator3.next();
             averageErrorIteration = averageErrorIteration + errorByMun.get(municipality).values().stream().mapToDouble(Number::doubleValue).sum();
@@ -184,7 +187,7 @@ public class IPUbyCountyAndCity {
         }
 
         if (averageErrorIteration < minError) {
-            Iterator<Integer> iterator = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+            Iterator<Integer> iterator = getMunicipalitiesForControlArea(county).iterator();
             while (iterator.hasNext()){
                 Integer municipality = iterator.next();
                 double[] minW = weightsByMun.get(municipality);
@@ -204,7 +207,7 @@ public class IPUbyCountyAndCity {
         dataSetSynPop.getErrorsSummary().setIndexedValueAt(county, "iterations", iteration);
         dataSetSynPop.getErrorsSummary().setIndexedValueAt(county, "time", estimatedTime);
 
-        Iterator<Integer> iterator = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+        Iterator<Integer> iterator = getMunicipalitiesForControlArea(county).iterator();
         while (iterator.hasNext()){
             Integer municipality = iterator.next();
             dataSetSynPop.getWeights().appendColumn(minWeightsByMun.get(municipality), Integer.toString(municipality));
@@ -242,6 +245,7 @@ public class IPUbyCountyAndCity {
     public void initializeErrorsandTotals(int county){
 
         startTime = System.nanoTime();
+        List<Integer> municipalities = getMunicipalitiesForControlArea(county);
 
         //weights, values, control totals
         weightsByMun = Collections.synchronizedMap(new HashMap<>());
@@ -265,7 +269,7 @@ public class IPUbyCountyAndCity {
             for (int i = 1; i <= dataSetSynPop.getFrequencyMatrix().getRowCount(); i++) {
                 values[i - 1] = (int) dataSetSynPop.getFrequencyMatrix().getValueAt(i, attribute);
                 if (attribute.equals(PropertiesSynPop.get().main.attributesCounty[0])) {
-                    weightedSum0 = weightedSum0 + values[i - 1] * dataSetSynPop.getMunicipalitiesByCounty().get(county).size();
+                    weightedSum0 = weightedSum0 + values[i - 1] * municipalities.size();
                 }
             }
             valuesByHousehold.put(attribute, values);
@@ -279,7 +283,7 @@ public class IPUbyCountyAndCity {
                 values[i - 1] = (int) dataSetSynPop.getFrequencyMatrix().getValueAt(i, attribute);
             }
             valuesByHousehold.put(attribute, values);
-            Iterator<Integer> iterator = dataSetSynPop.getMunicipalitiesByCounty().get(county).iterator();
+            Iterator<Integer> iterator = municipalities.iterator();
             while (iterator.hasNext()) {
                 Integer municipality = iterator.next();
                 double[] dummy = SiloUtil.createArrayWithValue(dataSetSynPop.getFrequencyMatrix().getRowCount(), 1.);
@@ -304,6 +308,22 @@ public class IPUbyCountyAndCity {
             }
         }
         dataSetSynPop.setValuesByHousehold(valuesByHousehold);
+    }
+
+    private int[] getControlAreaIds() {
+        return PropertiesSynPop.get().main.marginalsCounty.getColumnAsInt("ID_county");
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Integer> getMunicipalitiesForControlArea(int controlArea) {
+        if (PropertiesSynPop.get().main.marginalsCounty.getRowCount() == 1) {
+            return dataSetSynPop.getMunicipalities();
+        }
+        List<Integer> municipalities = dataSetSynPop.getMunicipalitiesByCounty().get(controlArea);
+        if (municipalities == null) {
+            throw new IllegalArgumentException("No municipalities found for county control area " + controlArea);
+        }
+        return municipalities;
     }
 
     public void resetErrorsandTotals(){
