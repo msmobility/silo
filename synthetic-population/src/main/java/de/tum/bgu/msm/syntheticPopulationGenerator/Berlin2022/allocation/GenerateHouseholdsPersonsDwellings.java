@@ -232,9 +232,10 @@ public class GenerateHouseholdsPersonsDwellings {
                     Math.round(dataSetSynPop.getPersonDataSet().getValueAt(personSelected, "p.nationality"))
             );
 
-            int income = microDataManager.translateIncome(
+            int monthlyIncome = microDataManager.translateIncome(
                     Math.round(dataSetSynPop.getPersonDataSet().getValueAt(personSelected, "p.income"))
             );
+            int annualIncome = monthlyIncome * 12;
 
             boolean license = MicroDataManager.obtainLicense(gender, age);
 
@@ -271,7 +272,7 @@ public class GenerateHouseholdsPersonsDwellings {
                     occupation,
                     personRole,
                     0,
-                    income
+                    annualIncome
             );
 
             pers.setAttribute("zone", tazSelected);

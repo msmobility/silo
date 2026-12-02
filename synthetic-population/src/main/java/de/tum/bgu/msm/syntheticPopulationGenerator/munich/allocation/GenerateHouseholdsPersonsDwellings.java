@@ -105,12 +105,13 @@ public class GenerateHouseholdsPersonsDwellings {
             Gender gender = Gender.valueOf(dataSetSynPop.getPersonTable().get(personSelected, "gender"));
             Occupation occupation = Occupation.valueOf(dataSetSynPop.getPersonTable().get(personSelected, "occupation"));
             Nationality nationality1 = microDataManager.translateNationality(dataSetSynPop.getPersonTable().get(personSelected, "nationality"));
-            int income = microDataManager.translateIncome(dataSetSynPop.getPersonTable().get(personSelected, "income"));
+            int monthlyIncome = microDataManager.translateIncome(dataSetSynPop.getPersonTable().get(personSelected, "income"));
+            int annualIncome = monthlyIncome * 12;
             boolean license = MicroDataManager.obtainLicense(gender, age);
             int educationDegree = dataSetSynPop.getPersonTable().get(personSelected, "educationDegree");
             PersonRole personRole = microDataManager.translatePersonRole(dataSetSynPop.getPersonTable().get(personSelected, "personRole"));
             int school = dataSetSynPop.getPersonTable().get(personSelected, "school");
-            PersonMuc pers = (PersonMuc) factory.createPerson(id, age, gender, occupation,personRole, 0, income); //(int id, int age, int gender, Race race, int occupation, int workplace, int income)
+            PersonMuc pers = (PersonMuc) factory.createPerson(id, age, gender, occupation,personRole, 0, annualIncome); //(int id, int age, int gender, Race race, int occupation, int workplace, int income)
             pers.setNationality(nationality1);
             pers.setDriverLicense(license);
             pers.setSchoolType(school);
