@@ -31,6 +31,8 @@ public class AssignPropertiesToJobs {
     Map<String, Map<String, Double>> coefficientsDuration;
     Map<String, Map<String, Double>> coefficientsStartTimeWorkday;
     Map<String, Map<String, Double>> coefficientsStartTimeWeekend;
+    private int directJobDurationAssignments;
+    private int legacyJobDurationAssignments;
 
 
     public AssignPropertiesToJobs(DataContainer dataContainer, DataSetSynPop dataSetSynPop){
@@ -50,6 +52,8 @@ public class AssignPropertiesToJobs {
 
         int assignedJobProperties = 0;
         int skippedNoJob = 0;
+        directJobDurationAssignments = 0;
+        legacyJobDurationAssignments = 0;
 
         for (Person pp : dataContainer.getHouseholdDataManager().getPersons()) {
 
@@ -78,6 +82,8 @@ public class AssignPropertiesToJobs {
         logger.info("   Finished job properties assignment.");
         logger.info("   Assigned job properties to employed persons with valid jobs: " + assignedJobProperties);
         logger.info("   Skipped employed persons without valid assigned jobs: " + skippedNoJob);
+        logger.info("   Full/part-time status read directly from Microcensus: " + directJobDurationAssignments);
+        logger.info("   Full/part-time status assigned by legacy fallback: " + legacyJobDurationAssignments);
     }
 
     private boolean setFullOrPartTime(Person pp) {
@@ -96,6 +102,22 @@ public class AssignPropertiesToJobs {
                     ", but no corresponding job object was found.");
             return false;
         }
+
+        String jobDurationType = pp.getAttribute("jobDurationType")
+                .map(Object::toString)
+                .orElse("0");
+
+        if ("fullTime".equals(jobDurationType) || "partTime".equals(jobDurationType)) {
+            directJobDurationAssignments++;
+            return true;
+        }
+
+        legacyJobDurationAssignments++;
+        return setFullOrPartTimeUsingLegacyModel(pp, job);
+    }
+
+    // Retained from the 2011 implementation as a fallback for missing or invalid ed0100p values.
+    private boolean setFullOrPartTimeUsingLegacyModel(Person pp, Job job) {
 
         String jobType = job.getType().trim();
 

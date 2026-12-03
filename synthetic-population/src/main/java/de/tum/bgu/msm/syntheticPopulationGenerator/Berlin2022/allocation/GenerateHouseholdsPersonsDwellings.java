@@ -285,16 +285,21 @@ public class GenerateHouseholdsPersonsDwellings {
             );
 
             String translatedJobType = "";
+            String jobDurationType = "0";
 
             if (occupation == Occupation.EMPLOYED) {
                 translatedJobType = microDataManager.translateJobType(rawJobType);
+                int rawJobDurationType = Math.round(
+                        dataSetSynPop.getPersonDataSet().getValueAt(personSelected, "p.jobDurationType")
+                );
+                jobDurationType = microDataManager.translateJobDurationType(rawJobDurationType);
             }
 
             pers.setAttribute("jobType", translatedJobType);
             pers.setAttribute("jobTypeWZ08", rawJobType);
 
-// default work attributes
-            pers.setAttribute("jobDurationType", 0);
+            // Work duration type comes directly from the 2022 Microcensus for employed persons.
+            pers.setAttribute("jobDurationType", jobDurationType);
             pers.setAttribute("jobDuration", 0);
             pers.setAttribute("jobStartTimeWorkday", 0);
             pers.setAttribute("jobStartTimeWeekend", 0);

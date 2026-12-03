@@ -33,7 +33,7 @@ public class MicroDataManager {
     public HashMap<String, String[]> attributesMicroData(){
 
         HashMap<String, String[]> attributesMicroData = new HashMap<>();
-        String[] attributesPerson = {"p.gender", "p.age", "p.maritalStatus", "p.income", "p.nationality", "p.federal", "p.municipalityType", "p.employmentStatus", "p.school", "p.education", "p.privateHousehold", "p.partnerInHousehold", "p.householdRole", "p.disability", "p.disabilityDegree", "p.jobType", "p.homeOffice", "p.BMI", "p.smokeFrequency", "p.generalHealth", "p.restriction", "p.healthStatusIndex", "p.physicalImpairmentIndex"};
+        String[] attributesPerson = {"p.gender", "p.age", "p.maritalStatus", "p.income", "p.nationality", "p.federal", "p.municipalityType", "p.employmentStatus", "p.school", "p.education", "p.privateHousehold", "p.partnerInHousehold", "p.householdRole", "p.disability", "p.disabilityDegree", "p.jobType", "p.jobDurationType", "p.homeOffice", "p.BMI", "p.smokeFrequency", "p.generalHealth", "p.restriction", "p.healthStatusIndex", "p.physicalImpairmentIndex"};
         String[] attributesHousehold = {"h.size", "h.income", "h.type"};
         String[] attributesDwelling = { "d.numberOfRooms", "d.space", "d.buildingUsage", "d.year","d.use", "d.heating.district", "d.heating.central", "d.heating.floor", "d.heating.stoves", "d.heatingEnergy", "d.numberOfHeatingTypes", "d.buildingSize", "d.type", "d.rent", "d.totalRent", "d.groupQuarter"};
         attributesMicroData.put("person", attributesPerson);
@@ -80,6 +80,7 @@ public class MicroDataManager {
         attributesIPU.put("p.disability","dd0100p");
         attributesIPU.put("p.disabilityDegree","dd0200p");
         attributesIPU.put("p.jobType","eb1203pug03");
+        attributesIPU.put("p.jobDurationType","ed0100p");
         attributesIPU.put("p.homeOffice","ed4600p");
         attributesIPU.put("p.BMI", "index_bmi");
         attributesIPU.put("p.smokeFrequency", "ph171");
@@ -682,5 +683,15 @@ public class MicroDataManager {
         }
 
         return "";
+    }
+
+    public String translateJobDurationType(int fullTimeCode) {
+        if (fullTimeCode == 1) {
+            return "fullTime";
+        }
+        if (fullTimeCode == 2) {
+            return "partTime";
+        }
+        return "0";
     }
 }
